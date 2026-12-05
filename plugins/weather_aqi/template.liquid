@@ -1,70 +1,238 @@
 <style>
-  .wx { justify-content: space-between; padding-bottom: 4px; }
-  .wx .top { flex: 1; display: flex; align-items: flex-end; justify-content: space-between; }
-  /* The Kindle Hub plugin redraws this box every minute, in Inter Display Bold (data-live). */
-  .wx .clock { display: block; font: 700 40px/1 "Inter Display", Inter, sans-serif; letter-spacing: -.02em;
-    min-width: 4.8em; text-align: right; white-space: nowrap; padding-bottom: 6px; }
-  .wx .hero { display: flex; align-items: center; gap: 18px; padding-top: 4px; }
-  .wx .temp { font: 300 150px/.84 "Inter Display", Inter, sans-serif; letter-spacing: -.05em; }
-  .wx .side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .wx .cond { font: 700 26px/1.15 Inter, sans-serif; }
-  .wx .sub { font: 500 17px/1.35 Inter, sans-serif; color: #222; }
-  .wx .k { font: 700 13px/1.2 Inter, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: #333; }
-  .wx .tile { background: #e6e6e6; border-radius: 10px; }
-  .wx .aqi { padding: 10px 14px; display: flex; align-items: center; gap: 14px; }
-  .wx .aqi .n { font: 700 30px/1 "Inter Display", Inter, sans-serif; }
-  .wx .aqi .l { font: 600 17px Inter, sans-serif; white-space: nowrap; }
-  .wx .scale { position: relative; height: 24px; flex: 1; }
-  .wx .scale .bar { display: flex; height: 12px; border: 2px solid #000; border-radius: 3px; overflow: hidden; }
-  .wx .scale .mark { position: absolute; top: 12px; border-left: 8px solid transparent; border-right: 8px solid transparent;
-    border-bottom: 12px solid #000; }
-  .wx .days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .wx .day { padding: 12px; display: flex; align-items: center; gap: 10px; }
-  .wx .day .hl { font: 700 26px/1.1 "Inter Display", Inter, sans-serif; }
-  .wx .day .hl span { color: #555; font-weight: 600; }
+  .wx {
+    justify-content: space-between;
+    padding-bottom: 4px;
+    gap: 8px;
+  }
+
+  .wx .top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .wx .clock {
+    display: block;
+    font: 700 40px/1 "Inter Display", Inter, sans-serif;
+    letter-spacing: -.02em;
+    min-width: 4.8em;
+    text-align: right;
+    white-space: nowrap;
+    padding-bottom: 6px;
+  }
+
+  .wx .cities {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wx .city {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+    padding: 16px 20px;
+    border-bottom: 2px solid #aaa;
+  }
+
+  .wx .city:last-child {
+    border-bottom: none;
+  }
+
+  .wx .left {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 205px minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+  }
+
+  .wx .temp {
+    font: 300 148px/.9 "Inter Display", Inter, sans-serif;
+    letter-spacing: -.055em;
+    white-space: nowrap;
+  }
+
+  .wx .info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+  }
+
+  .wx .name {
+    font: 700 38px/1.1 "Inter Display", Inter, sans-serif;
+  }
+
+  .wx .info svg {
+    width: 88px;
+    height: 88px;
+  }
+
+  .wx .cond {
+    font: 700 26px/1.2 Inter, sans-serif;
+  }
+
+  .wx .details {
+    font: 500 21px/1.4 Inter, sans-serif;
+    color: #333;
+  }
+
+  .wx .right {
+    min-width: 0;
+    align-self: stretch;
+    border-left: 2px solid #bbb;
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .wx .aqi-heading,
+  .wx .section-label {
+    font: 700 15px/1.2 Inter, sans-serif;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #555;
+  }
+
+  .wx .aqi-heading {
+    text-align: right;
+  }
+
+  .wx .aqi-line {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .wx .aqi-value {
+    font: 700 42px/1 "Inter Display", Inter, sans-serif;
+  }
+
+  .wx .aqi-label {
+    font: 600 20px/1.2 Inter, sans-serif;
+  }
+
+  .wx .pm25 {
+    font: 500 17px/1.2 Inter, sans-serif;
+    color: #444;
+    text-align: right;
+  }
+
+  .wx .tomorrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .wx .tomorrow svg {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+  }
+
+  .wx .tomorrow-temps {
+    font: 600 25px/1.2 Inter, sans-serif;
+    white-space: nowrap;
+  }
+
+  .wx .tomorrow-temps .low {
+    font-weight: 400;
+    color: #555;
+  }
+
+  .wx .tomorrow-meta {
+    font: 500 17px/1.2 Inter, sans-serif;
+    color: #444;
+    text-align: right;
+  }
+
+  .wx .chart-heading {
+    font: 700 15px/1.2 Inter, sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #555;
+    text-align: right;
+  }
+
+  .wx .chart {
+    width: 100%;
+  }
+
+  .wx .chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
 </style>
+
 <div class="layout layout--clean wx">
-  <div class="stripe"><div class="top">
-    <span class="heading">{{ location }}</span>
-    <span class="clock" data-live="clock" data-format="{{ meta.clock_format }}">{{ meta.time }}</span>
-  </div></div>
-
-  <div class="hero">
-    <span class="temp">{{ now.temp }}°</span>
-    <div class="side">
-      {{ now.icon_svg }}
-      <span class="cond">{{ now.label }}</span>
-      <span class="sub">Feels {{ now.feels }}° · ↑{{ today.high }}° ↓{{ today.low }}°<br>Humidity {{ now.humidity }}% · Wind {{ now.wind }} km/h</span>
+  <div class="stripe">
+    <div class="top">
+      <span class="heading">Weather · India</span>
+      <span class="clock" data-live="clock" data-format="{{ meta.clock_format }}">{{ meta.time }}</span>
     </div>
   </div>
 
-  {% if chart_svg != "" %}
-  <div>
-    <div class="k" style="margin:2px 0 6px">Next 24 hours · rain chance</div>
-    {{ chart_svg }}
-  </div>
-  {% endif %}
+  <div class="cities">
+    {% for city in cities %}
+    <div class="city">
+      <div class="left">
+        <span class="temp">{{ city.temp }}°</span>
 
-  <div class="tile aqi">
-    <span class="k">Air</span>
-    <span class="n">{% if aqi.value %}{{ aqi.value }}{% else %}–{% endif %}</span>
-    <span class="l">{{ aqi.label }}</span>
-    <div class="scale">
-      <div class="bar"><div style="width:16.7%;background:#fff"></div><div style="width:16.7%;background:#ccc"></div>
-        <div style="width:16.6%;background:#999"></div><div style="width:16.7%;background:#666"></div>
-        <div style="width:33.3%;background:#222"></div></div>
-      {% if aqi.value %}<div class="mark" style="left:calc({{ aqi.pct }}% - 8px)"></div>{% endif %}
+        <div class="info">
+          <span class="name">{{ city.name }}</span>
+          {{ city.icon_svg }}
+          <span class="cond">{{ city.label }}</span>
+          <span class="details">
+            Feels {{ city.feels }}°<br>
+            Humidity {{ city.humidity }}% · Wind {{ city.wind }} km/h
+          </span>
+        </div>
+      </div>
+
+      <div class="right">
+        <span class="aqi-heading">Air quality · US AQI</span>
+
+        <div class="aqi-line">
+          <span class="aqi-value">{{ city.aqi_value }}</span>
+          <span class="aqi-label">{{ city.aqi_label }}</span>
+        </div>
+
+        <span class="pm25">{{ city.pm25_display }}</span>
+
+        <span class="section-label" style="text-align:right">Tomorrow</span>
+
+        <div class="tomorrow">
+          {{ city.tomorrow_icon_svg }}
+          <span class="tomorrow-temps">
+            {{ city.tomorrow_high }}°/<span class="low">{{ city.tomorrow_low }}°</span>
+          </span>
+        </div>
+
+        <span class="tomorrow-meta">
+          {{ city.tomorrow_label }} · {{ city.tomorrow_rain_display }}
+        </span>
+
+        <span class="chart-heading">Next 24 hours · Temperature / rain</span>
+        <div class="chart">
+          {{ city.graph_svg }}
+        </div>
+      </div>
     </div>
-  </div>
-
-  <div class="days">
-    {% for d in forecast offset:1 limit:3 %}
-    <div class="tile day">{{ d.icon_svg }}<div><div class="k">{{ d.name }}</div>
-      <div class="hl">{{ d.high }}°<span>/{{ d.low }}°</span></div></div></div>
     {% endfor %}
   </div>
 </div>
+
 <div class="title_bar title_bar--pill">
   {{ meta.glyph }}<span class="title">{{ meta.title }}</span>
-  <span class="instance">Sunrise {{ sunrise }} · Sunset {{ sunset }}</span>
+  <span class="instance">Delhi · Hyderabad · Chennai</span>
 </div>
