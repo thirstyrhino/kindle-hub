@@ -25,7 +25,7 @@ SOURCES = [
     "https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/{mm}/{dd}",
     "https://en.wikipedia.org/api/rest_v1/feed/onthisday/events/{mm}/{dd}",
 ]
-IMAGE_W, IMAGE_H = 576, 530
+IMAGE_W, IMAGE_H = 900, 1050
 SITE_IMAGE = "img/year_of_the_day.png"
 # Image modes skip events built around a death or an attack: a drawing of those reads badly.
 GRIM = re.compile(r"\b(kill|killed|killing|assassinat\w*|massacre\w*|murder\w*|execut\w*|bomb\w*|terror\w*|"

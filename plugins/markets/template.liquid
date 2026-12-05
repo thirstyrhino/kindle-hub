@@ -1,26 +1,107 @@
-<div class="layout" style="gap:0">
-  <div class="flex between center-y" style="padding-bottom:8px">
-    <span class="label">{{ session }}</span>
-    <span class="label">{{ meta.date_short }}</span>
+<style>
+  .markets {
+    padding: 30px 38px 22px;
+    gap: 18px;
+  }
+  .markets-meta {
+    font-size: 20px;
+    letter-spacing: .04em;
+  }
+  .market-rows {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .market-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: center;
+    gap: 30px;
+    flex: 1;
+    min-height: 0;
+    padding: 24px 0;
+    border-bottom: 3px solid #000;
+  }
+  .market-row:last-child {
+    border-bottom: 0;
+  }
+  .market-name {
+    font-size: 29px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .market-value {
+    font-size: 76px;
+    line-height: 1.05;
+    font-weight: 650;
+    letter-spacing: -.035em;
+    white-space: nowrap;
+  }
+  .market-change {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .market-change .label {
+    font-size: 21px;
+    padding: 7px 12px;
+  }
+  .market-change .description {
+    font-size: 21px;
+  }
+  .market-chart {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 320px;
+  }
+  .market-chart svg {
+    width: 300px;
+    height: 90px;
+  }
+  .market-footnote {
+    font-size: 17px;
+  }
+  .markets .title_bar {
+    height: 64px;
+    padding: 0 30px;
+  }
+  .markets .title_bar .title { font-size: 21px; }
+  .markets .title_bar .instance { font-size: 18px; }
+</style>
+
+<div class="layout markets">
+  <div class="flex between center-y">
+    <span class="label markets-meta">{{ session }}</span>
+    <span class="label markets-meta">{{ meta.date_short }}</span>
   </div>
-  <div class="flex col grow" style="justify-content:space-evenly">
-  {% for r in rows %}
-  <div class="flex col gap-s" style="padding:20px 0;{% unless forloop.last %}border-bottom:3px solid #000;{% endunless %}">
-    <span class="title title--small">{{ r.name }}</span>
-    <div class="flex between end">
-      <span class="value value--large">{{ r.value }}</span>
-      {{ r.spark_svg }}
+
+  <div class="market-rows">
+    {% for r in rows %}
+    <div class="market-row">
+      <div>
+        <div class="market-name">{{ r.name }}</div>
+        <div class="market-value">{{ r.value }}</div>
+        <div class="market-change">
+          <span class="label label--inverted">
+            {% if r.up %}▲{% else %}▼{% endif %} {{ r.pct }}
+          </span>
+          <span class="description">{{ r.change }} on the day</span>
+        </div>
+      </div>
+      <div class="market-chart">{{ r.spark_svg }}</div>
     </div>
-    <div class="flex gap-m center-y">
-      <span class="label label--inverted" style="font-size:17px">{% if r.up %}▲{% else %}▼{% endif %} {{ r.pct }}</span>
-      <span class="description">{{ r.change }} on the day</span>
-    </div>
+    {% endfor %}
   </div>
-  {% endfor %}
-  </div>
-  {% if missing.size > 0 %}<span class="description">Unavailable: {{ missing | join: ", " }}</span>{% endif %}
-  <span class="description" style="font-size:14px">One-month trend · Yahoo Finance data, may lag</span>
+
+  {% if missing.size > 0 %}
+  <span class="description">Unavailable: {{ missing | join: ", " }}</span>
+  {% endif %}
+  <span class="description market-footnote">One-month trend · Yahoo Finance data, may lag</span>
 </div>
+
 <div class="title_bar">
   {{ meta.glyph }}<span class="title">{{ meta.title }}</span>
   <span class="instance">updated {{ meta.updated }}</span>

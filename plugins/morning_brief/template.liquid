@@ -1,44 +1,156 @@
-<div class="layout" style="gap:13px">
+<style>
+  .morning-brief {
+    padding: 34px 38px 26px;
+    gap: 26px;
+  }
+  .brief-date { font-size: 20px; letter-spacing: .08em; }
+  .brief-headline {
+    font: 700 54px/1.12 "Inter Display", Inter, sans-serif;
+    letter-spacing: -.025em;
+    max-width: 960px;
+  }
+  .brief-columns {
+    display: grid;
+    grid-template-columns: .9fr 1.1fr;
+    gap: 38px;
+    flex: 1;
+    min-height: 0;
+  }
+  .brief-left {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    min-height: 0;
+  }
+  .brief-section-label { font-size: 19px; margin-bottom: 14px; }
+  .brief-summary {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .brief-summary li {
+    position: relative;
+    padding-left: 26px;
+    font-size: 25px;
+    line-height: 1.3;
+    font-weight: 500;
+  }
+  .brief-summary li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: .48em;
+    width: 10px;
+    height: 10px;
+    background: #000;
+  }
+  .brief-weather {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border: 3px solid #000;
+    padding: 18px 20px;
+  }
+  .brief-weather .value { font-size: 54px; }
+  .brief-weather .description { font-size: 19px; line-height: 1.4; }
+  .brief-focus {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-top: 3px solid #000;
+    padding-top: 18px;
+  }
+  .brief-focus-text { font-size: 24px; line-height: 1.3; color: #000; }
+  .brief-right {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-left: 3px solid #000;
+    padding-left: 30px;
+  }
+  .brief-stories {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .brief-story { display: flex; gap: 16px; }
+  .brief-story-bar { width: 7px; flex: none; background: #000; }
+  .brief-story-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brief-story-title { font-size: 27px; line-height: 1.22; font-weight: 650; }
+  .brief-story-source { font-size: 19px; line-height: 1.2; color: #444; }
+  .morning-brief .title_bar { height: 64px; padding: 0 30px; }
+  .morning-brief .title_bar .title { font-size: 21px; }
+  .morning-brief .title_bar .instance { font-size: 18px; }
+</style>
+
+<div class="layout morning-brief">
   <div class="flex between center-y">
-    <span class="label">{{ meta.date_long }}</span>
-    {% unless ai %}<span class="label label--inverted">Headlines only</span>{% endunless %}
+    <span class="label brief-date">{{ meta.date_long }}</span>
+    {% unless ai %}<span class="label label--inverted" style="font-size:17px;padding:6px 12px">Headlines only</span>{% endunless %}
   </div>
 
-  <span class="title title--large clamp-3">{{ headline }}</span>
+  <span class="brief-headline clamp-3">{{ headline }}</span>
 
-  <ul class="bullets" style="gap:6px">
-    {% for b in summary limit: 3 %}<li class="clamp-3" style="font-size:17.5px">{{ b }}</li>{% endfor %}
-  </ul>
+  <div class="brief-columns">
+    <div class="brief-left">
+      <section>
+        <span class="label brief-section-label">The day ahead</span>
+        <ul class="brief-summary">
+          {% for b in summary limit: 3 %}
+          <li class="clamp-4">{{ b }}</li>
+          {% endfor %}
+        </ul>
+      </section>
 
-  <div class="divider"></div>
+      {% if weather %}
+      <section>
+        <span class="label brief-section-label">Weather & air</span>
+        <div class="brief-weather">
+          <span class="value">{{ weather.now.temp }}°</span>
+          <span class="description">
+            {{ weather.now.label }}<br>
+            {{ weather.today.low }}–{{ weather.today.high }}° · Rain {{ weather.today.rain }}%<br>
+            AQI {{ weather.aqi.value }} · {{ weather.aqi.label }}
+          </span>
+        </div>
+      </section>
+      {% endif %}
 
-  <span class="label">Top stories</span>
-  <!-- data-fit: the renderer drops trailing stories that don't fit, so nothing is cut mid-line -->
-  <div class="flex col grow" style="overflow:hidden;margin-top:-4px;gap:9px" data-fit>
-    {% for s in stories limit: 5 %}
-    <div class="item" data-fit-item>
-      <div class="meta"></div>
-      <div class="content">
-        <span class="title title--small clamp-2" style="font-size:19px">{{ s.title }}</span>
-        <span class="description clamp-1" style="font-size:15px">{{ s.source }}</span>
-      </div>
+      {% if focus != blank %}
+      <section class="brief-focus">
+        <span class="label brief-section-label">Today's focus</span>
+        <span class="brief-focus-text clamp-4">{{ focus }}</span>
+      </section>
+      {% endif %}
     </div>
-    {% endfor %}
-  </div>
 
-  {% if weather %}
-  <div class="flex center-y gap-m" style="border:3px solid #000;padding:8px 12px">
-    <span class="value value--small">{{ weather.now.temp }}°</span>
-    <span class="description" style="font-size:16px;line-height:1.25">
-      {{ weather.now.label }} · {{ weather.today.low }}–{{ weather.today.high }}° · Rain {{ weather.today.rain }}%<br>
-      AQI {{ weather.aqi.value }} {{ weather.aqi.label }}</span>
+    <section class="brief-right">
+      <span class="label brief-section-label">Top stories</span>
+      <div class="brief-stories" data-fit>
+        {% for s in stories limit: 5 %}
+        <div class="brief-story" data-fit-item>
+          <div class="brief-story-bar"></div>
+          <div class="brief-story-content">
+            <span class="brief-story-title clamp-3">{{ s.title }}</span>
+            <span class="brief-story-source clamp-1">{{ s.source }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
   </div>
-  {% endif %}
-  {% if focus != blank %}
-  <div class="flex gap-m center-y"><span class="label label--inverted">Focus</span>
-    <span class="description clamp-2" style="font-size:16.5px;color:#000">{{ focus }}</span></div>
-  {% endif %}
 </div>
+
 <div class="title_bar">
   {{ meta.glyph }}<span class="title">{{ meta.title }}</span>
   <span class="instance">{% if generated_at %}written {{ generated_at }} · {% endif %}updated {{ meta.updated }}</span>

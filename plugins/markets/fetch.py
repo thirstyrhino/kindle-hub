@@ -34,7 +34,7 @@ def _one(ctx, inst):
         "change": ("+" if change >= 0 else "−") + fmt.indian(abs(change), decimals if inst["kind"] == "fx" else 2),
         "pct": f"{'+' if pct >= 0 else '−'}{abs(pct):.2f}%",
         "up": change >= 0,
-        "spark_svg": fmt.sparkline(closes[-22:], 150, 44),
+        "spark_svg": fmt.sparkline(closes[-22:], 300, 90),
     }
 
 
