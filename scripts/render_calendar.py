@@ -29,6 +29,9 @@ WORK_CALENDAR = os.getenv("GOOGLE_WORK_CALENDAR_ID")
 WIDTH = int(os.getenv("CALENDAR_WIDTH", "1072"))
 HEIGHT = int(os.getenv("CALENDAR_HEIGHT", "1448"))
 OUTPUT = Path(os.getenv("CALENDAR_OUTPUT", "calendar-output/calendar.png"))
+DAY_OUTPUT = Path(
+    os.getenv("CALENDAR_DAY_OUTPUT", "calendar-output/calendar-day.png")
+)
 
 INK = (0, 0, 0)
 MUTED = (95, 95, 95)
@@ -431,22 +434,10 @@ def render(agenda, monday):
     image.save(OUTPUT, format="PNG", optimize=True)
 
 
-def publish():
-    token = os.environ["PRIVATE_REPO_TOKEN"]
-    repository = os.getenv(
-        "CALENDAR_DESTINATION_REPO",
-        "Satvik2101/kindle-hub-private",
-    )
-    path = "calendar.png"
-    url = f"{GITHUB_API}/repos/{repository}/contents/{path}"
+def publish_file(local_path, remote_path, headers, repository):
+    url = f"{GITHUB_API}/repos/{repository}/contents/{remote_path}"
 
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-
-    image_bytes = OUTPUT.read_bytes()
+    image_bytes = local_path.read_bytes()
     encoded = base64.b64encode(image_bytes).decode("ascii")
 
     existing = requests.get(url, headers=headers, timeout=30)
@@ -458,15 +449,17 @@ def publish():
         current_bytes = base64.b64decode(current["content"])
 
         if current_bytes == image_bytes:
-            print("Calendar image unchanged; no commit needed.")
+            print(f"{remote_path} unchanged; no commit needed.")
             return
+
     elif existing.status_code != 404:
         raise RuntimeError(
-            f"Private repository lookup failed: HTTP {existing.status_code}"
+            f"Private repository lookup failed for {remote_path}: "
+            f"HTTP {existing.status_code}"
         )
 
     body = {
-        "message": "Update private calendar image",
+        "message": f"Update {remote_path}",
         "content": encoded,
     }
     if sha:
@@ -475,10 +468,329 @@ def publish():
     response = requests.put(url, headers=headers, json=body, timeout=60)
     if not response.ok:
         raise RuntimeError(
-            f"Private calendar publishing failed: HTTP {response.status_code}"
+            f"Publishing {remote_path} failed: HTTP {response.status_code}"
         )
 
-    print("Published calendar.png to the private repository.")
+    print(f"Published {remote_path}.")
+
+
+def publish():
+    token = os.environ["PRIVATE_REPO_TOKEN"]
+    repository = os.getenv(
+        "CALENDAR_DESTINATION_REPO",
+        "Satvik2101/kindle-hub-private",
+    )
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+    publish_file(OUTPUT, "calendar.png", headers, repository)
+    publish_file(DAY_OUTPUT, "calendar-day.png", headers, repository)
+
+
+def build_day_events(personal_events, work_busy, day):
+    """Build one day's events, preserving actual start/end times."""
+    day_start = datetime.combine(day, time.min, TIMEZONE)
+    day_end = day_start + timedelta(days=1)
+
+    all_day = []
+    timed = []
+
+    for event in personal_events:
+        start, end, is_all_day = event_interval(event)
+        title = event.get("summary") or "(Untitled event)"
+
+        if is_all_day:
+            if start <= day < end:
+                all_day.append({
+                    "title": title,
+                    "kind": "personal",
+                })
+            continue
+
+        if start >= day_end or end <= day_start:
+            continue
+
+        timed.append({
+            "title": title,
+            "start": max(start, day_start),
+            "end": min(end, day_end),
+            "kind": "personal",
+        })
+
+    for interval in work_busy:
+        start = parse_datetime(interval["start"])
+        end = parse_datetime(interval["end"])
+
+        if start >= day_end or end <= day_start:
+            continue
+
+        timed.append({
+            "title": "Work · Busy",
+            "start": max(start, day_start),
+            "end": min(end, day_end),
+            "kind": "work",
+        })
+
+    timed.sort(key=lambda event: (event["start"], event["end"]))
+    return all_day, timed
+
+
+def assign_event_columns(events):
+    """Assign side-by-side columns to events that overlap."""
+    clusters = []
+    current_cluster = []
+    cluster_end = None
+
+    for event in events:
+        if current_cluster and event["start"] >= cluster_end:
+            clusters.append(current_cluster)
+            current_cluster = []
+            cluster_end = None
+
+        current_cluster.append(event)
+        cluster_end = (
+            event["end"] if cluster_end is None
+            else max(cluster_end, event["end"])
+        )
+
+    if current_cluster:
+        clusters.append(current_cluster)
+
+    for cluster in clusters:
+        lane_ends = []
+
+        for event in cluster:
+            lane = next(
+                (
+                    index for index, lane_end in enumerate(lane_ends)
+                    if lane_end <= event["start"]
+                ),
+                len(lane_ends),
+            )
+
+            if lane == len(lane_ends):
+                lane_ends.append(event["end"])
+            else:
+                lane_ends[lane] = event["end"]
+
+            event["lane"] = lane
+
+        lane_count = len(lane_ends)
+        for event in cluster:
+            event["lane_count"] = lane_count
+
+
+def render_day(personal_events, work_busy, day):
+    all_day, events = build_day_events(
+        personal_events, work_busy, day
+    )
+    assign_event_columns(events)
+
+    image = Image.new("RGB", (WIDTH, HEIGHT), WHITE)
+    draw = ImageDraw.Draw(image)
+
+    title_font = load_font(48, bold=True)
+    subtitle_font = load_font(23)
+    hour_font = load_font(17)
+    event_font = load_font(17, bold=True)
+    event_time_font = load_font(14)
+    small_font = load_font(18)
+
+    now = datetime.now(TIMEZONE)
+    today = now.date() == day
+
+    margin = 52
+    left = 135
+    right = WIDTH - margin
+    timeline_top = 250 + min(len(all_day), 4) * 34
+    timeline_bottom = HEIGHT - 100
+    timeline_height = timeline_bottom - timeline_top
+    pixels_per_hour = timeline_height / 24
+
+    def y_for(value):
+        minutes = value.hour * 60 + value.minute
+        return timeline_top + (minutes / 60) * pixels_per_hour
+
+    # Header
+    draw.text((margin, 38), "DAILY CALENDAR", font=title_font, fill=INK)
+
+    updated = now.strftime("Updated %d %b · %H:%M")
+    updated_width = draw.textlength(updated, font=small_font)
+    draw.text(
+        (WIDTH - margin - updated_width, 62),
+        updated,
+        font=small_font,
+        fill=MUTED,
+    )
+
+    date_label = day.strftime("%A, %d %B %Y")
+    draw.text((margin, 112), date_label, font=subtitle_font, fill=MUTED)
+
+    draw.line(
+        (margin, 165, right, 165),
+        fill=INK,
+        width=3,
+    )
+
+    # All-day events
+    if all_day:
+        draw.text(
+            (margin, 188),
+            "ALL DAY",
+            font=small_font,
+            fill=MUTED,
+        )
+
+        for index, event in enumerate(all_day[:4]):
+            y = 218 + index * 34
+            label = truncate(
+                draw,
+                event["title"],
+                event_font,
+                right - left - 20,
+            )
+            draw.rounded_rectangle(
+                (left, y, right, y + 29),
+                radius=5,
+                fill=PALE,
+            )
+            draw.text((left + 10, y + 4), label, font=event_font, fill=INK)
+
+        if len(all_day) > 4:
+            y = 218 + 4 * 34
+            draw.text(
+                (left, y),
+                f"+ {len(all_day) - 4} more all-day events",
+                font=small_font,
+                fill=MUTED,
+            )
+
+    # Hour grid and labels
+    for hour in range(25):
+        y = timeline_top + hour * pixels_per_hour
+
+        if hour < 24:
+            label = f"{hour:02d}:00"
+            draw.text(
+                (margin, y - 10),
+                label,
+                font=hour_font,
+                fill=MUTED,
+            )
+
+        draw.line(
+            (left, y, right, y),
+            fill=LIGHT if hour % 6 else MUTED,
+            width=2 if hour % 6 == 0 else 1,
+        )
+
+    # Events, with overlapping events placed side by side
+    gap = 5
+    total_width = right - left
+
+    for event in events:
+        top = y_for(event["start"])
+        bottom = y_for(event["end"])
+
+        x_width = total_width / event["lane_count"]
+        x1 = left + event["lane"] * x_width + gap
+        x2 = left + (event["lane"] + 1) * x_width - gap
+
+        y1 = int(top + 2)
+        y2 = max(int(bottom - 2), y1 + 5)
+
+        fill = LIGHT if event["kind"] == "work" else PALE
+
+        draw.rounded_rectangle(
+            (int(x1), y1, int(x2), y2),
+            radius=5,
+            fill=fill,
+            outline=INK,
+            width=1,
+        )
+
+        available_width = max(20, x2 - x1 - 16)
+        duration_minutes = (
+            event["end"] - event["start"]
+        ).total_seconds() / 60
+
+        title = truncate(
+            draw,
+            event["title"],
+            event_font,
+            available_width,
+        )
+
+        time_label = (
+            f"{event['start'].strftime('%H:%M')}–"
+            f"{event['end'].strftime('%H:%M')}"
+        )
+
+        if duration_minutes >= 45 and y2 - y1 >= 34:
+            draw.text(
+                (int(x1 + 8), y1 + 5),
+                title,
+                font=event_font,
+                fill=INK,
+            )
+            draw.text(
+                (int(x1 + 8), y1 + 24),
+                time_label,
+                font=event_time_font,
+                fill=MUTED,
+            )
+        elif y2 - y1 >= 18:
+            draw.text(
+                (int(x1 + 6), y1 + 2),
+                title,
+                font=event_time_font,
+                fill=INK,
+            )
+
+    # Current-time indicator
+    if today:
+        current_y = int(y_for(now))
+        draw.line(
+            (left - 5, current_y, right, current_y),
+            fill=INK,
+            width=3,
+        )
+        draw.ellipse(
+            (left - 9, current_y - 4, left - 1, current_y + 4),
+            fill=INK,
+        )
+
+        current_label = now.strftime("%H:%M")
+        draw.rectangle(
+            (margin - 3, current_y - 12, left - 12, current_y + 12),
+            fill=WHITE,
+        )
+        draw.text(
+            (margin, current_y - 10),
+            current_label,
+            font=hour_font,
+            fill=INK,
+        )
+
+    # Footer
+    draw.line(
+        (margin, HEIGHT - 65, right, HEIGHT - 65),
+        fill=LIGHT,
+        width=2,
+    )
+    draw.text(
+        (margin, HEIGHT - 52),
+        "PERSONAL EVENTS  ·  WORK AVAILABILITY",
+        font=small_font,
+        fill=MUTED,
+    )
+
+    DAY_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    image.save(DAY_OUTPUT, format="PNG", optimize=True)
 
 
 def main():
@@ -486,12 +798,14 @@ def main():
     token = get_access_token()
 
     personal = fetch_personal_events(token, start, end)
-    work = work = fetch_work_busy(token, start, end) if WORK_CALENDAR else []
+    work = fetch_work_busy(token, start, end) if WORK_CALENDAR else []
 
     agenda = build_agenda(personal, work, monday)
     render(agenda, monday)
-
-    print(f"Rendered calendar image: {OUTPUT}")
+    print(f"Rendered weekly image: {OUTPUT}")
+    today = datetime.now(TIMEZONE).date()
+    render_day(personal, work, today)
+    print(f"Rendered daily image: {DAY_OUTPUT}")
 
     if os.getenv("CALENDAR_RENDER_ONLY") == "1":
         return
