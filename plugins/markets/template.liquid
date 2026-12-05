@@ -1,68 +1,74 @@
 <style>
   .markets {
-    padding: 30px 38px 22px;
-    gap: 18px;
+    padding: 28px 36px 20px;
+    gap: 14px;
   }
   .markets-meta {
-    font-size: 20px;
+    font-size: 19px;
     letter-spacing: .04em;
   }
   .market-rows {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    column-gap: 34px;
     flex: 1;
     min-height: 0;
   }
   .market-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    align-items: center;
-    gap: 30px;
-    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
     min-height: 0;
-    padding: 24px 0;
+    padding: 14px 0;
     border-bottom: 3px solid #000;
   }
-  .market-row:last-child {
-    border-bottom: 0;
-  }
   .market-name {
-    font-size: 29px;
+    font-size: 24px;
     font-weight: 600;
-    margin-bottom: 12px;
   }
   .market-value {
-    font-size: 76px;
+    font-size: 48px;
     line-height: 1.05;
     font-weight: 650;
     letter-spacing: -.035em;
     white-space: nowrap;
   }
+  .market-unit {
+    font-size: 17px;
+    color: #444;
+    margin-top: 3px;
+  }
   .market-change {
     display: flex;
     align-items: center;
-    gap: 14px;
-    margin-top: 16px;
+    gap: 10px;
+    margin-top: 3px;
   }
   .market-change .label {
-    font-size: 21px;
-    padding: 7px 12px;
+    font-size: 17px;
+    padding: 5px 9px;
   }
   .market-change .description {
-    font-size: 21px;
+    font-size: 17px;
+  }
+  .market-expiry {
+    font-size: 15px;
+    color: #444;
   }
   .market-chart {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 320px;
+    width: 100%;
+    height: 45px;
+    overflow: hidden;
   }
   .market-chart svg {
-    width: 300px;
-    height: 90px;
+    width: 100%;
+    height: 45px;
   }
   .market-footnote {
-    font-size: 17px;
+    font-size: 16px;
   }
   .markets .title_bar {
     height: 64px;
@@ -81,16 +87,18 @@
   <div class="market-rows">
     {% for r in rows %}
     <div class="market-row">
+      <div class="market-name">{{ r.name }}</div>
       <div>
-        <div class="market-name">{{ r.name }}</div>
         <div class="market-value">{{ r.value }}</div>
-        <div class="market-change">
-          <span class="label label--inverted">
-            {% if r.up %}▲{% else %}▼{% endif %} {{ r.pct }}
-          </span>
-          <span class="description">{{ r.change }} on the day</span>
-        </div>
+        {% if r.unit != blank %}<div class="market-unit">{{ r.unit }}</div>{% endif %}
       </div>
+      <div class="market-change">
+        <span class="label label--inverted">
+          {% if r.up %}▲{% else %}▼{% endif %} {{ r.pct }}
+        </span>
+        <span class="description">{{ r.change }}</span>
+      </div>
+      {% if r.expiry != blank %}<span class="market-expiry">{{ r.expiry }}</span>{% endif %}
       <div class="market-chart">{{ r.spark_svg }}</div>
     </div>
     {% endfor %}
@@ -99,7 +107,7 @@
   {% if missing.size > 0 %}
   <span class="description">Unavailable: {{ missing | join: ", " }}</span>
   {% endif %}
-  <span class="description market-footnote">One-month trend · Yahoo Finance data, may lag</span>
+  <span class="description market-footnote">Yahoo Finance / IBJA benchmark · excludes GST and making charges</span>
 </div>
 
 <div class="title_bar">
