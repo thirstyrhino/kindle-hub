@@ -2,16 +2,16 @@
 
 # Where the published site lives (no trailing slash). On GitHub it's worked out from the repo name;
 # change this only for a custom domain.
-site_url: "https://thirstyrhino.github.io/kindle-hub"
+site_url: "https://Satvik2101.github.io/kindle-hub"
 
 title: "Morning Brief"
 timezone: "Asia/Kolkata"
 clock: "12h"            # time on the screens: "12h" (7:05 PM) or "24h" (19:05)
 
 location:
-  name: "Bengaluru"
-  latitude: 12.9716
-  longitude: 77.5946
+  name: "Hyderabad"
+  latitude: 17.3850
+  longitude: 78.4867
 
 # News feeds the AI picks stories from. Feeds that fail are skipped, not fatal.
 # These are starting points — swap in whatever you actually read.
@@ -45,8 +45,8 @@ ai:
 # Kindle Basic 2 (8th gen, 2016, serial G000K9/G000KA): 600 x 800  <- this device
 # Paperwhite 3 (7th gen, 2015), Voyage, Oasis 2: 1072 x 1448
 screen:
-  width: 600
-  height: 800
+  width: 1072
+  height: 1448
   # Seconds between dashboard fetches by the TRMNL KOReader plugin.
   refresh_seconds: 1800
 
