@@ -1,0 +1,55 @@
+name: Update private calendar
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-calendar
+  cancel-in-progress: true
+
+jobs:
+  render-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install requests Pillow
+
+      - name: Create private repository token
+        id: private-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.CALENDAR_GITHUB_APP_ID }}
+          private-key: ${{ secrets.CALENDAR_GITHUB_APP_PRIVATE_KEY }}
+          owner: Satvik2101
+          repositories: kindle-hub-private
+          permission-contents: write
+
+      - name: Render and publish calendar
+        env:
+          GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+          GOOGLE_CALENDAR_REFRESH_TOKEN: ${{ secrets.GOOGLE_CALENDAR_REFRESH_TOKEN }}
+          GOOGLE_WORK_CALENDAR_ID: ${{ secrets.GOOGLE_WORK_CALENDAR_ID }}
+
+          PRIVATE_REPO_TOKEN: ${{ steps.private-token.outputs.token }}
+          CALENDAR_DESTINATION_REPO: Satvik2101/kindle-hub-private
+
+          CALENDAR_TIMEZONE: Asia/Kolkata
+          CALENDAR_WIDTH: "1072"
+          CALENDAR_HEIGHT: "1448"
+        run: python scripts/calendar.py
